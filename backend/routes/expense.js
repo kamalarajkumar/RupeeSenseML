@@ -1,5 +1,5 @@
 const express = require('express');
-const Expense = require('../models/expense');
+const Expense = require('../models/Expense');
 const jwt = require('jsonwebtoken');
 
 const router = express.Router();
