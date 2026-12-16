@@ -1,52 +1,108 @@
 
 import { useState } from 'react';
 import Navbar from '../components/Navbar';
+import { useLanguage } from '../context/LanguageContext';
 
 function AddExpense() {
+  const { t } = useLanguage();
+
   const [type, setType] = useState('Expense');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('Food');
   const [note, setNote] = useState('');
+  const [merchant, setMerchant] = useState('');
   const [date, setDate] = useState(
     new Date().toISOString().slice(0, 10)
   );
+  const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  function handleSubmit(e) {
+  const expenseCategories = [
+    ['Food', 'food'],
+    ['Shopping', 'shopping'],
+    ['Travel', 'travel'],
+    ['Bills', 'bills'],
+    ['Health', 'health'],
+    ['Education', 'education'],
+    ['Other', 'other']
+  ];
+
+  const incomeCategories = [
+    ['Salary', 'salary'],
+    ['Freelance', 'freelance'],
+    ['Business', 'business'],
+    ['Investment', 'investment'],
+    ['Other', 'other']
+  ];
+
+  async function handleSubmit(e) {
     e.preventDefault();
+    setMessage('');
+    setLoading(true);
 
-    const transaction = {
-      id: Date.now(),
-      type,
-      amount: Number(amount),
-      category,
-      note,
-      date
-    };
+    try {
+      const token = localStorage.getItem('token');
 
-    const existing = JSON.parse(
-      localStorage.getItem('transactions') || '[]'
-    );
+      if (!token) {
+        throw new Error(t('pleaseLogin'));
+      }
 
-    localStorage.setItem(
-      'transactions',
-      JSON.stringify([...existing, transaction])
-    );
+      const response = await fetch(
+        'http://localhost:5000/api/expenses',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            type: type.toLowerCase(),
+            amount: Number(amount),
+            category,
+            merchant,
+            note,
+            date
+          })
+        }
+      );
 
-    alert(`${type} added successfully!`);
+      const data = await response.json();
 
-    setAmount('');
-    setNote('');
+      if (!response.ok) {
+        throw new Error(data.message || t('failedToSave'));
+      }
+
+      setMessage(`${t(type === 'Expense' ? 'expense' : 'income')} ${t('addedSuccessfully')}`);
+      setAmount('');
+      setNote('');
+      setMerchant('');
+
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setLoading(false);
+    }
   }
+
+  const categories = type === 'Expense'
+    ? expenseCategories
+    : incomeCategories;
 
   return (
     <div className="app">
       <Navbar />
 
       <main className="features">
-        <span className="tag">TRANSACTION MANAGEMENT</span>
-        <h1 style={{ marginTop: 20 }}>Add Transaction</h1>
+        <span className="tag">
+          {t('transactionManagement')}
+        </span>
+
+        <h1 style={{ marginTop: 20 }}>
+          {t('addTransactionTitle')}
+        </h1>
+
         <p style={{ marginTop: 10 }}>
-          Record your income and expenses easily.
+          {t('transactionDescription')}
         </p>
 
         <form
@@ -58,53 +114,66 @@ function AddExpense() {
             <button
               type="button"
               className={type === 'Expense' ? 'primary-btn' : 'secondary-btn'}
-              onClick={() => setType('Expense')}
+              onClick={() => {
+                setType('Expense');
+                setCategory('Food');
+              }}
             >
-              Expense
+              {t('expense')}
             </button>
 
             <button
               type="button"
               className={type === 'Income' ? 'primary-btn' : 'secondary-btn'}
-              onClick={() => setType('Income')}
+              onClick={() => {
+                setType('Income');
+                setCategory('Salary');
+              }}
             >
-              Income
+              {t('income')}
             </button>
           </div>
 
-          <label>Amount (₹)</label>
+          <label>{t('amount')} (₹)</label>
           <input
             type="number"
-            placeholder="Enter amount"
+            placeholder={t('enterAmount')}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            min="1"
+            min="0.01"
+            step="0.01"
             required
           />
 
-          <label>Category</label>
+          <label>{t('category')}</label>
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
           >
-            {(
-              type === 'Expense'
-                ? ['Food', 'Shopping', 'Travel', 'Bills', 'Health', 'Education', 'Other']
-                : ['Salary', 'Freelance', 'Business', 'Investment', 'Other']
-            ).map(item => (
-              <option key={item} value={item}>{item}</option>
+            {categories.map(([value, key]) => (
+              <option key={value} value={value}>
+                {t(key)}
+              </option>
             ))}
           </select>
 
-          <label>Description</label>
+          <label>{t('merchant')}</label>
           <input
             type="text"
-            placeholder="Enter merchant or note"
+            placeholder={t('enterMerchant')}
+            value={merchant}
+            onChange={(e) => setMerchant(e.target.value)}
+          />
+
+          <label>{t('description')}</label>
+          <input
+            type="text"
+            placeholder={t('enterNote')}
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
 
-          <label>Date</label>
+          <label>{t('date')}</label>
           <input
             type="date"
             value={date}
@@ -112,12 +181,19 @@ function AddExpense() {
             required
           />
 
+          {message && (
+            <p style={{ marginTop: 15, color: '#0f5132' }}>
+              {message}
+            </p>
+          )}
+
           <button
             type="submit"
             className="primary-btn"
+            disabled={loading}
             style={{ width: '100%', marginTop: 25 }}
           >
-            Save Transaction
+            {loading ? t('saving') : t('saveTransaction')}
           </button>
         </form>
       </main>

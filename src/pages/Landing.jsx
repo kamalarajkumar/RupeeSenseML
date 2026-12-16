@@ -1,7 +1,47 @@
 
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import { useLanguage } from '../context/LanguageContext';
 
 function Landing() {
+  const { t, language } = useLanguage();
+
+  const [summary, setSummary] = useState(null);
+
+  const token = localStorage.getItem('token');
+
+  useEffect(() => {
+    async function fetchSummary() {
+      if (!token) return;
+
+      try {
+        const response = await fetch(
+          'http://localhost:5000/api/dashboard/summary',
+          {
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
+          }
+        );
+
+        if (response.ok) {
+          const data = await response.json();
+          setSummary(data);
+        }
+      } catch (error) {
+        console.log('Landing data error:', error.message);
+      }
+    }
+
+    fetchSummary();
+  }, [token]);
+
+  const formatMoney = value =>
+    `₹${Number(value || 0).toLocaleString(
+      language === 'te' ? 'te-IN' : 'en-IN'
+    )}`;
+
   return (
     <div className="app">
       <Navbar />
@@ -9,111 +49,160 @@ function Landing() {
       <main>
         <section className="hero">
           <div className="hero-content">
-            <span className="tag">✦ SMART PERSONAL FINANCE</span>
+            <span className="tag">
+              ✦ {t('smartPersonalFinance')}
+            </span>
 
             <h1>
-              Track every rupee.
+              {t('trackEveryRupee')}
               <br />
-              <span>Predict next month.</span>
+              <span>{t('predictNextMonth')}</span>
             </h1>
 
             <p>
-              Take control of your money with intelligent expense tracking,
-              machine learning predictions and personalized saving insights.
+              {t('landingDescription')}
             </p>
 
             <div className="hero-actions">
-              <a href="/dashboard" className="primary-btn">
-                Open Dashboard →
-              </a>
+              <Link
+                to={token ? '/dashboard' : '/login'}
+                className="primary-btn"
+              >
+                {token ? t('openDashboard') : t('getStarted')}
+              </Link>
+
               <a href="#features" className="secondary-btn">
-                Explore Features
+                {t('exploreFeatures')}
               </a>
             </div>
 
             <div className="landing-stats">
               <div>
-                <h3>Smart</h3>
-                <p>Expense Tracking</p>
+                <h3>{t('smartTracking')}</h3>
+                <p>{t('expenseTracking')}</p>
               </div>
+
               <div>
-                <h3>ML Based</h3>
-                <p>Expense Forecast</p>
+                <h3>Forecast</h3>
+                <p>{t('expenseAnalysis')}</p>
               </div>
+
               <div>
                 <h3>Personal</h3>
-                <p>Saving Insights</p>
+                <p>{t('savingInsights')}</p>
               </div>
             </div>
           </div>
 
           <div className="preview-card landing-preview">
-            <small>YOUR FINANCIAL PREVIEW</small>
-            <p>Predicted Next Month Expenses</p>
-            <h2>₹23,150</h2>
+            <small>{t('financialPreview')}</small>
 
-            <div className="saving-tip">
-              ✦ You could save ₹3,500 next month.
-            </div>
+            {token && summary ? (
+              <>
+                <p>{t('yourCurrentBalance')}</p>
+                <h2>{formatMoney(summary.balance)}</h2>
 
-            <div className="landing-mini-card">
-              <span>Monthly Income</span>
-              <strong>₹57,650</strong>
-            </div>
+                <div className="saving-tip">
+                  ✦ {t('savingTip')}
+                </div>
 
-            <div className="landing-mini-card">
-              <span>Monthly Expenses</span>
-              <strong>₹19,200</strong>
-            </div>
+                <div className="landing-mini-card">
+                  <span>{t('totalIncome')}</span>
+                  <strong>{formatMoney(summary.totalIncome)}</strong>
+                </div>
+
+                <div className="landing-mini-card">
+                  <span>{t('totalExpenses')}</span>
+                  <strong>{formatMoney(summary.totalExpenses)}</strong>
+                </div>
+              </>
+            ) : (
+              <>
+                <p>{t('startFinancialJourney')}</p>
+                <h2>RupeeSense ML</h2>
+
+                <div className="saving-tip">
+                  ✦ {t('trackPlanSave')}
+                </div>
+
+                <div className="landing-mini-card">
+                  <span>{t('smartTracking')}</span>
+                  <strong>{t('available')}</strong>
+                </div>
+
+                <div className="landing-mini-card">
+                  <span>{t('personalInsights')}</span>
+                  <strong>{t('available')}</strong>
+                </div>
+              </>
+            )}
           </div>
         </section>
 
         <section className="features" id="features">
           <div className="section-heading">
-            <span className="tag">WHAT RUPEESENSE DOES</span>
-            <h2>Your money, made smarter.</h2>
-            <p>Everything you need to understand and improve your finances.</p>
+            <span className="tag">
+              {t('whatRupeeSenseDoes')}
+            </span>
+
+            <h2>{t('moneyMadeSmarter')}</h2>
+
+            <p>{t('landingFeaturesDescription')}</p>
           </div>
 
           <div className="feature-grid">
             <article className="feature-card">
-              <h3>₹ Expense Tracking</h3>
-              <p>Record daily income and expenses in one place.</p>
+              <h3>₹ {t('expenseTracking')}</h3>
+              <p>{t('recordIncomeExpenses')}</p>
             </article>
 
             <article className="feature-card">
-              <h3>✦ ML Predictions</h3>
-              <p>Forecast upcoming expenses using spending patterns.</p>
+              <h3>✦ {t('expensePredictions')}</h3>
+              <p>{t('expensePredictionDescription')}</p>
             </article>
 
             <article className="feature-card">
-              <h3>↗ Smart Savings</h3>
-              <p>Discover personalized ways to save more money.</p>
+              <h3>↗ {t('smartSavings')}</h3>
+              <p>{t('discoverSavings')}</p>
             </article>
 
             <article className="feature-card">
-              <h3>▤ Analytics</h3>
-              <p>Understand your spending through category insights.</p>
+              <h3>▤ {t('analytics')}</h3>
+              <p>{t('analyticsDescription')}</p>
             </article>
 
             <article className="feature-card">
-              <h3>◎ Savings Goals</h3>
-              <p>Set financial goals and monitor your progress.</p>
+              <h3>◎ {t('savingsGoals')}</h3>
+              <p>{t('savingsGoalsDescription')}</p>
             </article>
 
             <article className="feature-card">
-              <h3>◷ Budget Simulator</h3>
-              <p>Try different budgets and compare possible savings.</p>
+              <h3>◷ {t('budgetSimulator')}</h3>
+              <p>{t('budgetSimulatorDescription')}</p>
+            </article>
+
+            <article className="feature-card">
+              <h3>↻ {t('recurringPayments')}</h3>
+              <p>{t('recurringDescription')}</p>
+            </article>
+
+            <article className="feature-card">
+              <h3>⇧ {t('csvImport')}</h3>
+              <p>{t('csvImportDescription')}</p>
             </article>
           </div>
         </section>
 
         <section className="landing-cta">
-          <h2>Ready to manage your money smarter?</h2>
-          <p>Start tracking your finances with RupeeSense ML.</p>
-          <a href="/dashboard" className="primary-btn">
-            Get Started →
-          </a>
+          <h2>{t('readyManageMoney')}</h2>
+          <p>{t('startTrackingFinances')}</p>
+
+          <Link
+            to={token ? '/dashboard' : '/login'}
+            className="primary-btn"
+          >
+            {token ? t('goToDashboard') : t('getStarted')}
+          </Link>
         </section>
       </main>
     </div>

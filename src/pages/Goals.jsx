@@ -1,64 +1,222 @@
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Navbar from '../components/Navbar';
+import { useLanguage } from '../context/LanguageContext';
 
 function Goals() {
-  const [goals, setGoals] = useState(() =>
-    JSON.parse(localStorage.getItem('savingsGoals') || '[]')
-  );
+  const { t } = useLanguage();
 
+  const [goals, setGoals] = useState([]);
   const [name, setName] = useState('');
   const [target, setTarget] = useState('');
   const [saved, setSaved] = useState('');
+  const [expenses, setExpenses] = useState([]);
+  const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [progressInputs, setProgressInputs] = useState({});
 
-  function addGoal(e) {
+  const token = localStorage.getItem('token');
+
+  useEffect(() => {
+    fetchGoals();
+    fetchExpenses();
+  }, []);
+
+  async function fetchGoals() {
+    try {
+      const response = await fetch(
+        'http://localhost:5000/api/goals',
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || t('unableToLoadGoals'));
+      }
+
+      setGoals(data);
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function fetchExpenses() {
+    try {
+      const response = await fetch(
+        'http://localhost:5000/api/expenses',
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setExpenses(data.filter(item => item.type === 'expense'));
+      }
+    } catch (error) {
+      console.log('Expense loading error:', error.message);
+    }
+  }
+
+  async function addGoal(e) {
     e.preventDefault();
+    setMessage('');
 
-    const newGoal = {
-      id: Date.now(),
-      name,
-      target: Number(target),
-      saved: Number(saved)
-    };
+    if (Number(saved) > Number(target)) {
+      setMessage(t('savedAmountCannotExceed'));
+      return;
+    }
 
-    const updated = [...goals, newGoal];
-    setGoals(updated);
-    localStorage.setItem('savingsGoals', JSON.stringify(updated));
+    try {
+      const response = await fetch(
+        'http://localhost:5000/api/goals',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            name,
+            targetAmount: Number(target),
+            savedAmount: Number(saved)
+          })
+        }
+      );
 
-    setName('');
-    setTarget('');
-    setSaved('');
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || t('unableToAddGoal'));
+      }
+
+      setGoals(prev => [data, ...prev]);
+      setName('');
+      setTarget('');
+      setSaved('');
+      setMessage(t('goalAdded'));
+    } catch (error) {
+      setMessage(error.message);
+    }
   }
 
-  function deleteGoal(id) {
-    const updated = goals.filter(goal => goal.id !== id);
-    setGoals(updated);
-    localStorage.setItem('savingsGoals', JSON.stringify(updated));
+  async function updateProgress(id, targetAmount) {
+    const newAmount = Number(progressInputs[id]);
+
+    if (
+      progressInputs[id] === undefined ||
+      !Number.isFinite(newAmount) ||
+      newAmount < 0 ||
+      newAmount > targetAmount
+    ) {
+      setMessage(t('validSavingsAmount'));
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `http://localhost:5000/api/goals/${id}`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            savedAmount: newAmount
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || t('unableToUpdateProgress'));
+      }
+
+      setGoals(prev =>
+        prev.map(goal => goal._id === id ? data : goal)
+      );
+
+      setProgressInputs(prev => {
+        const updated = { ...prev };
+        delete updated[id];
+        return updated;
+      });
+
+      setMessage(t('progressUpdated'));
+    } catch (error) {
+      setMessage(error.message);
+    }
   }
 
-  const expenses = JSON.parse(
-    localStorage.getItem('transactions') || '[]'
-  ).filter(item => item.type === 'Expense');
+  async function deleteGoal(id) {
+    if (!window.confirm(t('deleteSavingsGoal'))) return;
+
+    try {
+      const response = await fetch(
+        `http://localhost:5000/api/goals/${id}`,
+        {
+          method: 'DELETE',
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || t('unableToDeleteGoal'));
+      }
+
+      setGoals(prev => prev.filter(goal => goal._id !== id));
+      setMessage(t('goalDeleted'));
+    } catch (error) {
+      setMessage(error.message);
+    }
+  }
 
   const categoryTotals = {};
 
   expenses.forEach(item => {
     categoryTotals[item.category] =
-      (categoryTotals[item.category] || 0) + Number(item.amount);
+      (categoryTotals[item.category] || 0) +
+      Number(item.amount);
   });
 
   const highestCategory = Object.entries(categoryTotals)
     .sort((a, b) => b[1] - a[1])[0];
+
+  const categoryLabel = name => {
+    const key = name?.toLowerCase();
+    const translated = t(key);
+    return translated === key ? name : translated;
+  };
 
   return (
     <div className="app">
       <Navbar />
 
       <main className="features">
-        <span className="tag">BUILD YOUR FINANCIAL FUTURE</span>
-        <h1 style={{ marginTop: 20 }}>Savings Goals & Alerts</h1>
+        <span className="tag">{t('financialFuture')}</span>
+
+        <h1 style={{ marginTop: 20 }}>
+          {t('savingsGoalsAlerts')}
+        </h1>
+
         <p style={{ marginTop: 10 }}>
-          Set targets and monitor your savings progress.
+          {t('goalsDescription')}
         </p>
 
         <form
@@ -66,61 +224,77 @@ function Goals() {
           className="feature-card"
           style={{ maxWidth: 600, margin: '30px auto' }}
         >
-          <h2>Create a Savings Goal</h2>
+          <h2>{t('createSavingsGoal')}</h2>
 
-          <label>Goal Name</label>
+          <label>{t('goalName')}</label>
           <input
             value={name}
             onChange={e => setName(e.target.value)}
-            placeholder="Example: Buy a Laptop"
+            placeholder={t('exampleGoal')}
             required
           />
 
-          <label>Target Amount (₹)</label>
+          <label>{t('targetAmount')} (₹)</label>
           <input
             type="number"
             min="1"
             value={target}
             onChange={e => setTarget(e.target.value)}
-            placeholder="Enter target amount"
+            placeholder={t('enterTargetAmount')}
             required
           />
 
-          <label>Already Saved (₹)</label>
+          <label>{t('alreadySaved')} (₹)</label>
           <input
             type="number"
             min="0"
             value={saved}
             onChange={e => setSaved(e.target.value)}
-            placeholder="Enter saved amount"
+            placeholder={t('enterSavedAmount')}
             required
           />
 
-          <button className="primary-btn" style={{ width: '100%', marginTop: 20 }}>
-            Add Savings Goal
+          <button
+            type="submit"
+            className="primary-btn"
+            style={{ width: '100%', marginTop: 20 }}
+          >
+            {t('addSavingsGoal')}
           </button>
         </form>
 
-        <h2 style={{ marginTop: 35 }}>Your Goals</h2>
+        {message && (
+          <p style={{ marginTop: 15, color: '#0f7043' }}>
+            {message}
+          </p>
+        )}
 
-        {goals.length === 0 ? (
-          <p style={{ marginTop: 15 }}>No savings goals yet.</p>
+        <h2 style={{ marginTop: 35 }}>{t('yourGoals')}</h2>
+
+        {loading ? (
+          <p>{t('loadingGoals')}</p>
+        ) : goals.length === 0 ? (
+          <p style={{ marginTop: 15 }}>
+            {t('noSavingsGoals')}
+          </p>
         ) : (
           <div className="feature-grid" style={{ marginTop: 20 }}>
             {goals.map(goal => {
               const percentage = Math.min(
                 100,
-                (goal.saved / goal.target) * 100
+                (goal.savedAmount / goal.targetAmount) * 100
               );
 
               return (
-                <article className="feature-card" key={goal.id}>
+                <article className="feature-card" key={goal._id}>
                   <h3>{goal.name}</h3>
+
                   <h2 style={{ marginTop: 12 }}>
-                    ₹{goal.saved.toLocaleString('en-IN')}
+                    ₹{goal.savedAmount.toLocaleString('en-IN')}
                   </h2>
+
                   <p>
-                    Target: ₹{goal.target.toLocaleString('en-IN')}
+                    {t('target')}: ₹{goal.targetAmount.toLocaleString('en-IN')}
                   </p>
 
                   <div style={{
@@ -138,15 +312,50 @@ function Goals() {
                   </div>
 
                   <p style={{ marginTop: 8 }}>
-                    {percentage.toFixed(1)}% completed
+                    {percentage.toFixed(1)}% {t('completed')}
                   </p>
+
+                  {percentage >= 100 ? (
+                    <p>{t('goalCompleted')}</p>
+                  ) : (
+                    <>
+                      <label>{t('updateSavedAmount')} (₹)</label>
+
+                      <input
+                        type="number"
+                        min="0"
+                        max={goal.targetAmount}
+                        placeholder={t('enterNewSavings')}
+                        value={progressInputs[goal._id] ?? ''}
+                        onChange={e =>
+                          setProgressInputs(prev => ({
+                            ...prev,
+                            [goal._id]: e.target.value
+                          }))
+                        }
+                      />
+
+                      <button
+                        className="primary-btn"
+                        style={{ marginTop: 10 }}
+                        onClick={() =>
+                          updateProgress(
+                            goal._id,
+                            goal.targetAmount
+                          )
+                        }
+                      >
+                        {t('updateProgress')}
+                      </button>
+                    </>
+                  )}
 
                   <button
                     className="secondary-btn"
                     style={{ marginTop: 15 }}
-                    onClick={() => deleteGoal(goal.id)}
+                    onClick={() => deleteGoal(goal._id)}
                   >
-                    Delete Goal
+                    {t('deleteGoal')}
                   </button>
                 </article>
               );
@@ -155,18 +364,18 @@ function Goals() {
         )}
 
         <article className="preview-card" style={{ marginTop: 35 }}>
-          <h2>Spending Alert</h2>
+          <h2>{t('spendingAlert')}</h2>
 
           {highestCategory ? (
             <p style={{ marginTop: 15 }}>
-              Your highest spending category is
-              {' '}<strong>{highestCategory[0]}</strong>
+              {t('highestSpendingCategory')}
+              {' '}<strong>{categoryLabel(highestCategory[0])}</strong>
               {' '}at ₹{highestCategory[1].toLocaleString('en-IN')}.
-              Review this category to identify possible savings.
+              {' '}{t('reviewCategory')}
             </p>
           ) : (
             <p style={{ marginTop: 15 }}>
-              Add expenses to receive spending insights.
+              {t('addExpensesInsights')}
             </p>
           )}
         </article>

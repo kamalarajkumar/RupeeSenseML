@@ -514,3 +514,280 @@ footer p {
         text-align: center;
     }
 }
+
+.prediction-container {
+    max-width: 1050px;
+    margin: auto;
+    padding: 30px 5% 110px;
+}
+
+.prediction-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.prediction-heading h1 {
+    margin-top: 10px;
+    color: #003820;
+}
+
+.prediction-heading p {
+    color: #68746c;
+    margin-top: 5px;
+}
+
+.prediction-icon {
+    background: #003820;
+    color: white;
+    border-radius: 50%;
+    padding: 17px;
+}
+
+.prediction-card {
+    background: white;
+    border: 1px solid #dce5df;
+    border-radius: 20px;
+    padding: 22px;
+    margin-bottom: 18px;
+    box-shadow: 0 5px 18px rgba(0, 56, 32, 0.04);
+}
+
+.forecast-top,
+.risk-heading,
+.suggestion-heading,
+.suggestion-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+}
+
+.forecast-top h2 {
+    font-size: 38px;
+    color: #111c16;
+    margin-top: 8px;
+}
+
+.forecast-top p,
+.forecast-caption {
+    color: #68746c;
+    font-size: 14px;
+}
+
+.model-label {
+    background: #e8f0e9;
+    color: #003820;
+    border-radius: 20px;
+    padding: 8px 13px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.forecast-chart {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-around;
+    gap: 12px;
+    height: 155px;
+    margin-top: 22px;
+    border-top: 1px solid #e1e8e3;
+    padding-top: 12px;
+}
+
+.chart-column {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+    min-width: 0;
+}
+
+.chart-value {
+    font-size: 12px;
+    color: #46554b;
+}
+
+.chart-bar-area {
+    height: 100px;
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+}
+
+.chart-bar {
+    width: 100%;
+    max-width: 85px;
+    background: #e5e9e6;
+    border-radius: 9px 9px 3px 3px;
+    transition: height 0.3s ease;
+}
+
+.chart-bar.forecast-bar {
+    background: #003820;
+}
+
+.chart-column small {
+    color: #59665e;
+}
+
+.forecast-caption {
+    margin-top: 15px;
+}
+
+.risk-heading h3 {
+    color: #17221a;
+}
+
+.risk-heading span {
+    color: white;
+    border-radius: 20px;
+    padding: 7px 12px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.risk-card p {
+    color: #68746c;
+    margin-top: 15px;
+    line-height: 1.6;
+}
+
+.budget-progress {
+    height: 9px;
+    border-radius: 20px;
+    background: #e7eee9;
+    overflow: hidden;
+    margin: 18px 0 8px;
+}
+
+.budget-progress div {
+    height: 100%;
+    background: #0f7043;
+    border-radius: 20px;
+}
+
+.risk-card small {
+    color: #68746c;
+}
+
+.suggestion-section {
+    margin-top: 30px;
+}
+
+.suggestion-heading {
+    margin-bottom: 18px;
+}
+
+.suggestion-heading h2 {
+    color: #17221a;
+    font-size: 21px;
+}
+
+.suggestion-heading p {
+    color: #68746c;
+    font-size: 13px;
+    margin-top: 5px;
+}
+
+.suggestion-heading strong,
+.suggestion-action strong {
+    color: #0f7043;
+    white-space: nowrap;
+}
+
+.suggestion-card h3 {
+    font-size: 16px;
+    color: #17221a;
+}
+
+.suggestion-card p {
+    color: #68746c;
+    font-size: 13px;
+    margin-top: 7px;
+}
+
+.suggestion-action {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    text-align: right;
+}
+
+.suggestion-action span,
+.suggestion-action small {
+    color: #68746c;
+    font-size: 12px;
+}
+
+.prediction-error {
+    color: #b42318;
+    margin-top: 25px;
+}
+
+.prediction-bottom-nav {
+    display: none;
+}
+
+@media (max-width: 700px) {
+    .prediction-container {
+        padding: 22px 16px 100px;
+    }
+    .prediction-bottom-nav {
+        display: flex;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 20;
+        justify-content: space-around;
+        background: white;
+        border-top: 1px solid #dce5df;
+        padding: 10px 5px;
+    }
+    .prediction-bottom-nav a {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        color: #59665e;
+        font-size: 21px;
+        padding: 5px 15px;
+        border-radius: 25px;
+    }
+    .prediction-bottom-nav a span {
+        font-size: 11px;
+    }
+    .prediction-bottom-nav a.active {
+        background: #e8f0e9;
+        color: #003820;
+    }
+    .prediction-card {
+        padding: 17px;
+        border-radius: 18px;
+    }
+    .forecast-top h2 {
+        font-size: 34px;
+    }
+    .suggestion-heading h2 {
+        font-size: 18px;
+    }
+}
+
+@media (max-width: 380px) {
+    .forecast-top,
+    .risk-heading,
+    .suggestion-card {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+    .suggestion-action {
+        align-items: flex-start;
+        text-align: left;
+    }
+}

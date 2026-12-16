@@ -1,63 +1,138 @@
 
+import { useEffect, useState } from 'react';
 import Navbar from '../components/Navbar';
+import { Link, Navigate } from 'react-router-dom';
+import { useLanguage } from '../context/LanguageContext';
 
 function Dashboard() {
+  const { t } = useLanguage();
+  const token = localStorage.getItem('token');
+
+  const [summary, setSummary] = useState({
+    totalIncome: 0,
+    totalExpenses: 0,
+    balance: 0,
+    savings: 0,
+    transactionCount: 0
+  });
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    async function fetchSummary() {
+      if (!token) return;
+
+      try {
+        const response = await fetch(
+          'http://localhost:5000/api/dashboard/summary',
+          {
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || 'Unable to load dashboard');
+        }
+
+        setSummary(data);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchSummary();
+  }, [token]);
+
+  const formatMoney = (amount) =>
+    `₹${Number(amount).toLocaleString('en-IN')}`;
+
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+
   return (
     <div className="app">
       <Navbar />
 
       <main className="features">
         <span className="tag">DECEMBER 2026 · OVERVIEW</span>
-        <h1 style={{ marginTop: 20 }}>Welcome Back!</h1>
+
+        <h1 style={{ marginTop: 20 }}>{t('welcome')}</h1>
+
         <p style={{ marginTop: 10 }}>
-          Here's your personal finance summary.
+          {t('financeSummary')}
         </p>
 
-        <div className="feature-grid dashboard-grid">
-          <article className="feature-card">
-            <p>Current Balance</p>
-            <h2>₹38,450</h2>
-            <span>Available balance</span>
-          </article>
+        {loading ? (
+          <p style={{ marginTop: 25 }}>{t('loadingDashboard')}</p>
+        ) : error ? (
+          <p style={{ marginTop: 25, color: 'red' }}>{error}</p>
+        ) : (
+          <>
+            <div className="feature-grid dashboard-grid">
+              <article className="feature-card">
+                <p>{t('currentBalance')}</p>
+                <h2>{formatMoney(summary.balance)}</h2>
+                <span>{t('incomeMinusExpenses')}</span>
+              </article>
 
-          <article className="feature-card">
-            <p>Total Income</p>
-            <h2>₹57,650</h2>
-            <span>This month</span>
-          </article>
+              <article className="feature-card">
+                <p>{t('totalIncome')}</p>
+                <h2>{formatMoney(summary.totalIncome)}</h2>
+                <span>{t('recordedIncome')}</span>
+              </article>
 
-          <article className="feature-card">
-            <p>Total Expenses</p>
-            <h2>₹19,200</h2>
-            <span>This month</span>
-          </article>
+              <article className="feature-card">
+                <p>{t('totalExpenses')}</p>
+                <h2>{formatMoney(summary.totalExpenses)}</h2>
+                <span>{t('recordedExpenses')}</span>
+              </article>
 
-          <article className="feature-card">
-            <p>Total Savings</p>
-            <h2>₹14,250</h2>
-            <span>Saved this month</span>
-          </article>
-        </div>
+              <article className="feature-card">
+                <p>{t('totalSavings')}</p>
+                <h2>{formatMoney(summary.savings)}</h2>
+                <span>{t('incomeMinusExpenses')}</span>
+              </article>
+            </div>
+
+            <p style={{ marginTop: 20 }}>
+              {t('totalTransactions')}: {summary.transactionCount}
+            </p>
+          </>
+        )}
 
         <article className="preview-card" style={{ marginTop: 30 }}>
-          <span className="tag">✦ MACHINE LEARNING FORECAST</span>
-          <h2 style={{ marginTop: 15 }}>Next Month Prediction</h2>
+          <span className="tag">✦ {t('mlForecast')}</span>
+          <h2 style={{ marginTop: 15 }}>
+            {t('nextMonthPrediction')}
+          </h2>
           <h1 style={{ fontSize: 40, marginTop: 15 }}>₹23,150</h1>
-          <p>Estimated expenses for next month.</p>
+          <p>{t('estimatedExpenses')}</p>
 
-          <a href="/prediction" className="primary-btn"
-            style={{ marginTop: 20 }}>
-            View Prediction →
-          </a>
+          <Link
+            to="/prediction"
+            className="primary-btn"
+            style={{ marginTop: 20 }}
+          >
+            {t('viewPrediction')} →
+          </Link>
         </article>
 
         <div className="hero-actions" style={{ marginTop: 30 }}>
-          <a href="/add-expense" className="primary-btn">
-            + Add Transaction
-          </a>
-          <a href="/history" className="secondary-btn">
-            View History
-          </a>
+          <Link to="/add-expense" className="primary-btn">
+            + {t('addTransaction')}
+          </Link>
+
+          <Link to="/history" className="secondary-btn">
+            {t('viewHistory')}
+          </Link>
         </div>
       </main>
     </div>

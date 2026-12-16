@@ -1,66 +1,211 @@
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Navbar from '../components/Navbar';
+import { useLanguage } from '../context/LanguageContext';
 
 function Recurring() {
-  const [bills, setBills] = useState(() =>
-    JSON.parse(localStorage.getItem('recurringBills') || '[]')
-  );
+  const { t, language } = useLanguage();
 
+  const [bills, setBills] = useState([]);
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [frequency, setFrequency] = useState('Monthly');
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState('');
 
-  function addBill(e) {
+  useEffect(() => {
+    fetchBills();
+  }, []);
+
+  async function fetchBills() {
+    try {
+      const token = localStorage.getItem('token');
+
+      if (!token) {
+        throw new Error(t('pleaseLogin'));
+      }
+
+      const response = await fetch(
+        'http://localhost:5000/api/recurring',
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || t('unableToLoadBills'));
+      }
+
+      setBills(data);
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function addBill(e) {
     e.preventDefault();
+    setMessage('');
 
-    const newBill = {
-      id: Date.now(),
-      name,
-      amount: Number(amount),
-      frequency
-    };
+    try {
+      const token = localStorage.getItem('token');
 
-    const updated = [...bills, newBill];
-    setBills(updated);
-    localStorage.setItem('recurringBills', JSON.stringify(updated));
+      const response = await fetch(
+        'http://localhost:5000/api/recurring',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            name,
+            amount: Number(amount),
+            frequency
+          })
+        }
+      );
 
-    setName('');
-    setAmount('');
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || t('unableToAddBill'));
+      }
+
+      setBills(prev => [data, ...prev]);
+      setName('');
+      setAmount('');
+      setMessage(t('billAdded'));
+    } catch (error) {
+      setMessage(error.message);
+    }
   }
 
-  function deleteBill(id) {
-    const updated = bills.filter(bill => bill.id !== id);
-    setBills(updated);
-    localStorage.setItem('recurringBills', JSON.stringify(updated));
+  async function deleteBill(id) {
+    if (!window.confirm(t('deleteRecurringBill'))) return;
+
+    try {
+      const token = localStorage.getItem('token');
+
+      const response = await fetch(
+        `http://localhost:5000/api/recurring/${id}`,
+        {
+          method: 'DELETE',
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || t('unableToDeleteBill'));
+      }
+
+      setBills(prev => prev.filter(bill => bill._id !== id));
+      setMessage(t('billDeleted'));
+    } catch (error) {
+      setMessage(error.message);
+    }
   }
 
-  function importCSV(e) {
+  async function importCSV(e) {
     const file = e.target.files[0];
     if (!file) return;
 
     const reader = new FileReader();
 
-    reader.onload = event => {
-      const lines = event.target.result
-        .split(/\r?\n/)
-        .filter(line => line.trim());
+    reader.onload = async event => {
+      try {
+        const lines = event.target.result
+          .split(/\r?\n/)
+          .filter(line => line.trim());
 
-      alert(`CSV file selected. Found ${Math.max(0, lines.length - 1)} data rows. Full transaction import will be added next.`);
+        const headers = lines[0]
+          .split(',')
+          .map(h => h.trim().toLowerCase());
+
+        const required = [
+          'date',
+          'type',
+          'category',
+          'merchant',
+          'description',
+          'amount'
+        ];
+
+        if (!required.every(header => headers.includes(header))) {
+          throw new Error(t('invalidCSV'));
+        }
+
+        const token = localStorage.getItem('token');
+        let imported = 0;
+
+        for (let i = 1; i < lines.length; i++) {
+          const values = lines[i].split(',');
+          const row = {};
+
+          headers.forEach((header, index) => {
+            row[header] = values[index]?.trim() || '';
+          });
+
+          const type = row.type.toLowerCase();
+
+          if (!['expense', 'income'].includes(type)) continue;
+
+          const response = await fetch(
+            'http://localhost:5000/api/expenses',
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
+              },
+              body: JSON.stringify({
+                date: row.date || new Date().toISOString(),
+                type,
+                category: row.category,
+                merchant: row.merchant,
+                note: row.description,
+                amount: Number(row.amount)
+              })
+            }
+          );
+
+          if (response.ok) imported++;
+        }
+
+        setMessage(`${imported} ${t('transactionsImported')}`);
+      } catch (error) {
+        setMessage(error.message);
+      }
     };
 
     reader.readAsText(file);
   }
+
+  const frequencyLabel = value => {
+    const key = value.toLowerCase();
+    return t(key);
+  };
 
   return (
     <div className="app">
       <Navbar />
 
       <main className="features">
-        <span className="tag">AUTOMATED MONEY MANAGEMENT</span>
-        <h1 style={{ marginTop: 20 }}>Recurring Payments</h1>
+        <span className="tag">{t('automatedMoney')}</span>
+
+        <h1 style={{ marginTop: 20 }}>{t('recurringPayments')}</h1>
+
         <p style={{ marginTop: 10 }}>
-          Keep track of your regular bills and subscriptions.
+          {t('recurringDescription')}
         </p>
 
         <form
@@ -68,63 +213,78 @@ function Recurring() {
           className="feature-card"
           style={{ maxWidth: 600, margin: '30px auto' }}
         >
-          <h2>Add a Recurring Bill</h2>
+          <h2>{t('addRecurringBill')}</h2>
 
-          <label>Bill / Subscription Name</label>
+          <label>{t('billName')}</label>
           <input
             value={name}
             onChange={e => setName(e.target.value)}
-            placeholder="Example: Internet Bill"
+            placeholder={t('exampleBill')}
             required
           />
 
-          <label>Amount (₹)</label>
+          <label>{t('amount')} (₹)</label>
           <input
             type="number"
-            min="1"
+            min="0.01"
+            step="0.01"
             value={amount}
             onChange={e => setAmount(e.target.value)}
-            placeholder="Enter amount"
+            placeholder={t('enterAmount')}
             required
           />
 
-          <label>Frequency</label>
+          <label>{t('frequency')}</label>
           <select
             value={frequency}
             onChange={e => setFrequency(e.target.value)}
           >
-            <option>Monthly</option>
-            <option>Weekly</option>
-            <option>Yearly</option>
+            <option value="Monthly">{t('monthly')}</option>
+            <option value="Weekly">{t('weekly')}</option>
+            <option value="Yearly">{t('yearly')}</option>
           </select>
 
           <button
+            type="submit"
             className="primary-btn"
             style={{ width: '100%', marginTop: 20 }}
           >
-            Add Bill
+            {t('addBill')}
           </button>
         </form>
 
-        <h2 style={{ marginTop: 35 }}>Your Recurring Bills</h2>
+        <h2 style={{ marginTop: 35 }}>{t('yourRecurringBills')}</h2>
 
-        {bills.length === 0 ? (
-          <p style={{ marginTop: 15 }}>No recurring bills added yet.</p>
+        {message && (
+          <p style={{ marginTop: 15, color: '#0f5132' }}>
+            {message}
+          </p>
+        )}
+
+        {loading ? (
+          <p style={{ marginTop: 15 }}>{t('loadingBills')}</p>
+        ) : bills.length === 0 ? (
+          <p style={{ marginTop: 15 }}>
+            {t('noRecurringBills')}
+          </p>
         ) : (
           <div className="feature-grid" style={{ marginTop: 20 }}>
             {bills.map(bill => (
-              <article className="feature-card" key={bill.id}>
+              <article className="feature-card" key={bill._id}>
                 <h3>{bill.name}</h3>
+
                 <h2 style={{ marginTop: 12 }}>
-                  ₹{bill.amount.toLocaleString('en-IN')}
+                  ₹{Number(bill.amount).toLocaleString('en-IN')}
                 </h2>
-                <p>{bill.frequency}</p>
+
+                <p>{frequencyLabel(bill.frequency)}</p>
+
                 <button
                   className="secondary-btn"
                   style={{ marginTop: 15 }}
-                  onClick={() => deleteBill(bill.id)}
+                  onClick={() => deleteBill(bill._id)}
                 >
-                  Delete
+                  {t('delete')}
                 </button>
               </article>
             ))}
@@ -132,10 +292,12 @@ function Recurring() {
         )}
 
         <article className="preview-card" style={{ marginTop: 35 }}>
-          <h2>Import Transactions</h2>
+          <h2>{t('importTransactions')}</h2>
+
           <p style={{ marginTop: 10 }}>
-            Select a CSV file from your computer.
+            {t('selectCSV')}
           </p>
+
           <input
             type="file"
             accept=".csv"
