@@ -46,7 +46,7 @@ function Prediction() {
     async function fetchTransactions() {
       try {
         const response = await fetch(
-          'http://localhost:5000/api/expenses',
+          'https://rupeesenseml.onrender.com/api/expenses',
           {
             headers: {
               Authorization: `Bearer ${token}`
@@ -354,3 +354,4 @@ function Prediction() {
 }
 
 export default Prediction;
+

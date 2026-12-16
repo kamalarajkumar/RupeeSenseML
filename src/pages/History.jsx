@@ -25,7 +25,7 @@ function History() {
       }
 
       const response = await fetch(
-        'http://localhost:5000/api/expenses',
+        'https://rupeesenseml.onrender.com/api/expenses',
         {
           headers: {
             Authorization: `Bearer ${token}`
@@ -56,7 +56,7 @@ function History() {
       const token = localStorage.getItem('token');
 
       const response = await fetch(
-        `http://localhost:5000/api/expenses/${id}`,
+        `https://rupeesenseml.onrender.com/api/expenses/${id}`,
         {
           method: 'DELETE',
           headers: {
@@ -236,3 +236,4 @@ function History() {
 }
 
 export default History;
+

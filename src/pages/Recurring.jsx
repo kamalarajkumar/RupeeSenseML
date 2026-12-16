@@ -26,7 +26,7 @@ function Recurring() {
       }
 
       const response = await fetch(
-        'http://localhost:5000/api/recurring',
+        'https://rupeesenseml.onrender.com/api/recurring',
         {
           headers: {
             Authorization: `Bearer ${token}`
@@ -56,7 +56,7 @@ function Recurring() {
       const token = localStorage.getItem('token');
 
       const response = await fetch(
-        'http://localhost:5000/api/recurring',
+        'https://rupeesenseml.onrender.com/api/recurring',
         {
           method: 'POST',
           headers: {
@@ -93,7 +93,7 @@ function Recurring() {
       const token = localStorage.getItem('token');
 
       const response = await fetch(
-        `http://localhost:5000/api/recurring/${id}`,
+        `https://rupeesenseml.onrender.com/api/recurring/${id}`,
         {
           method: 'DELETE',
           headers: {
@@ -160,7 +160,7 @@ function Recurring() {
           if (!['expense', 'income'].includes(type)) continue;
 
           const response = await fetch(
-            'http://localhost:5000/api/expenses',
+            'https://rupeesenseml.onrender.com/api/expenses',
             {
               method: 'POST',
               headers: {
@@ -311,3 +311,4 @@ function Recurring() {
 }
 
 export default Recurring;
+

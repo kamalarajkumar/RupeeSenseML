@@ -181,7 +181,7 @@ function Login() {
 
     try {
       const response = await fetch(
-        `http://localhost:5000/api/auth/${endpoint}`,
+        `https://rupeesenseml.onrender.com/api/auth/${endpoint}`,
         {
           method: 'POST',
           headers: {
@@ -326,3 +326,4 @@ function Login() {
 }
 
 export default Login;
+

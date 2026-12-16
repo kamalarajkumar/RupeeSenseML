@@ -17,7 +17,7 @@ function Landing() {
 
       try {
         const response = await fetch(
-          'http://localhost:5000/api/dashboard/summary',
+          'https://rupeesenseml.onrender.com/api/dashboard/summary',
           {
             headers: {
               Authorization: `Bearer ${token}`
@@ -210,3 +210,4 @@ function Landing() {
 }
 
 export default Landing;
+

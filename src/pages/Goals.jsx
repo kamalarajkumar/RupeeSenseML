@@ -25,7 +25,7 @@ function Goals() {
   async function fetchGoals() {
     try {
       const response = await fetch(
-        'http://localhost:5000/api/goals',
+        'https://rupeesenseml.onrender.com/api/goals',
         {
           headers: {
             Authorization: `Bearer ${token}`
@@ -50,7 +50,7 @@ function Goals() {
   async function fetchExpenses() {
     try {
       const response = await fetch(
-        'http://localhost:5000/api/expenses',
+        'https://rupeesenseml.onrender.com/api/expenses',
         {
           headers: {
             Authorization: `Bearer ${token}`
@@ -79,7 +79,7 @@ function Goals() {
 
     try {
       const response = await fetch(
-        'http://localhost:5000/api/goals',
+        'https://rupeesenseml.onrender.com/api/goals',
         {
           method: 'POST',
           headers: {
@@ -125,7 +125,7 @@ function Goals() {
 
     try {
       const response = await fetch(
-        `http://localhost:5000/api/goals/${id}`,
+        `https://rupeesenseml.onrender.com/api/goals/${id}`,
         {
           method: 'PUT',
           headers: {
@@ -165,7 +165,7 @@ function Goals() {
 
     try {
       const response = await fetch(
-        `http://localhost:5000/api/goals/${id}`,
+        `https://rupeesenseml.onrender.com/api/goals/${id}`,
         {
           method: 'DELETE',
           headers: {
@@ -385,3 +385,4 @@ function Goals() {
 }
 
 export default Goals;
+
